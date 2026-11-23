@@ -65,6 +65,7 @@ export default function TeacherDirectoryCard({
         </View>
       </View>
       <View style={styles.badges}>
+        {teacher.verifiedDegree ? <Text style={styles.verified}>Degree verified</Text> : null}
         {teacher.dbsVerified ? (
           <Text style={styles.verified}>DBS verified</Text>
         ) : null}

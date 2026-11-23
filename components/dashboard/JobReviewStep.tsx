@@ -1,3 +1,4 @@
+import PaymentSetupNotice from './PaymentSetupNotice';
 import React from 'react';
 import { Text, View } from 'react-native';
 import { JobForm } from '../../feature/dashboard/shared/apis/jobsApi';
@@ -64,7 +65,9 @@ export default function JobReviewStep({
         Opens: {form.liveFrom || 'Immediately when published'} · Closes:{' '}
         {form.expiresAt || 'No closing date'}
       </Text>
+      <Text style={styles.modeBody}>Each new booking invoice adds a £18 SupplyED fee. A booking with several payment periods can have several invoices. Optional tips have no SupplyED fee.</Text>
       <Text style={styles.modeBody}>Save as: {form.status}</Text>
+      <PaymentSetupNotice role="school" />
       {error ? (
         <Text accessibilityRole="alert" style={styles.error}>
           {error}

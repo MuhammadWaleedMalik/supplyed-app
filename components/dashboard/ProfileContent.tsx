@@ -1,3 +1,4 @@
+import VerifiedDegreeCard from '../documents/VerifiedDegreeCard';
 import React, { useEffect, useState } from 'react';
 import { Image, Linking, Text, View } from 'react-native';
 import {
@@ -132,6 +133,7 @@ export default function ProfileContent({
           </View>
         ) : null}
       </View>
+      {teacher ? <VerifiedDegreeCard degree={profile.verifiedDegree} /> : null}
       {!compact ? (
         <>
           <RecordSection

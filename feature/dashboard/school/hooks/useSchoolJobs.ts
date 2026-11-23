@@ -1,3 +1,4 @@
+import { requirePaymentSetup } from '../../shared/apis/paymentReadinessApi';
 import { changeSchedule } from '../../../../utils/jobs/workSchedule';
 import { richTextToPlainText } from '../../../../utils/ui/richText';
 import { useSessionState } from '../../../../utils/ui/useSessionState';
@@ -348,6 +349,12 @@ export function useSchoolJobs() {
       return;
     }
     if (openingEditor) return;
+    try {
+      await requirePaymentSetup('school');
+    } catch (problem) {
+      setFormError(messageFromError(problem));
+      return;
+    }
     setOpeningEditor(true);
     const version = getSessionVersion();
     setCreationUncertain(false);

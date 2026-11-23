@@ -1,14 +1,8 @@
-import React, { useEffect, useRef } from 'react';
-import {
-  Linking,
-  Modal,
-  Pressable,
-  Text,
-  View,
-} from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { AppState, Linking, Modal, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { X } from 'lucide-react-native';
-import { WebView, type WebViewNavigation } from 'react-native-webview';
+import Button from '../Ui/Button';
 import { PAYMENT_WEB_ORIGIN } from '../../constants/env';
 import { createThemedStyles, useTheme } from '../Ui/theme';
 
@@ -52,7 +46,9 @@ export function checkoutReturn(
         : 'success';
     }
     const pathname = url.pathname.replace(/\/$/, '') || '/';
-    const acceptedPaths = returnPaths.map(path => path.replace(/\/$/, '') || '/');
+    const acceptedPaths = returnPaths.map(
+      path => path.replace(/\/$/, '') || '/',
+    );
     if (!acceptedPaths.includes(pathname)) return null;
     const productionOrigin = new URL(PAYMENT_WEB_ORIGIN).origin;
     if (
@@ -90,33 +86,43 @@ export default function StripeCheckoutModal({
   const styles = useStyles();
   const { colors } = useTheme();
   const completed = useRef(false);
+  const close = useRef(onClose);
+  close.current = onClose;
+  const paths = useRef(returnPaths);
+  paths.current = returnPaths;
+  const [error, setError] = useState('');
 
   useEffect(() => {
     completed.current = false;
+    if (!visible) return;
+    let active = true;
+    let leftApp = false;
+    function finish(result: Result) {
+      if (!active || completed.current) return;
+      completed.current = true;
+      close.current(result);
+    }
+    const appState = AppState.addEventListener('change', state => {
+      if (state !== 'active') leftApp = true;
+      else if (leftApp) finish('closed');
+    });
+    const links = Linking.addEventListener('url', event => {
+      const result = checkoutReturn(event.url, paths.current);
+      if (result) finish(result);
+    });
+    setError('');
+    Linking.openURL(url).catch(() => {
+      if (active)
+        setError(
+          'Stripe could not be opened. Close this screen and try setup again.',
+        );
+    });
+    return () => {
+      active = false;
+      appState.remove();
+      links.remove();
+    };
   }, [url, visible]);
-
-  function finish(result: Result) {
-    if (completed.current) return;
-    completed.current = true;
-    onClose(result);
-  }
-
-  function allow(request: WebViewNavigation) {
-    const result = checkoutReturn(request.url, returnPaths);
-    if (result) {
-      finish(result);
-      return false;
-    }
-    try {
-      const protocol = new URL(request.url).protocol;
-      if (protocol === 'https:' || protocol === 'http:' || protocol === 'about:')
-        return true;
-    } catch {
-      return false;
-    }
-    Linking.openURL(request.url).catch(() => {});
-    return false;
-  }
 
   return (
     <Modal
@@ -145,29 +151,23 @@ export default function StripeCheckoutModal({
         </View>
         <View style={styles.securityBar}>
           <View style={styles.securityDot} />
-          <Text style={styles.securityText}>
-            {securityMessage}
-          </Text>
+          <Text style={styles.securityText}>{securityMessage}</Text>
         </View>
-        <WebView
-          source={{ uri: url }}
-          style={styles.webView}
-          onShouldStartLoadWithRequest={allow}
-          onNavigationStateChange={navigation => {
-            const result = checkoutReturn(navigation.url, returnPaths);
-            if (result) finish(result);
-          }}
-          onError={event => {
-            const result = checkoutReturn(event.nativeEvent.url, returnPaths);
-            if (result) finish(result);
-          }}
-          javaScriptEnabled
-          domStorageEnabled
-          sharedCookiesEnabled
-          thirdPartyCookiesEnabled
-          setSupportMultipleWindows={false}
-          startInLoadingState={false}
-        />
+        <View style={styles.content}>
+          <Text style={styles.securityText}>
+            Complete setup in your browser, then return to SupplyED. Your status
+            will be checked with Stripe.
+          </Text>
+          {error ? (
+            <Text accessibilityRole="alert" style={styles.error}>
+              {error}
+            </Text>
+          ) : null}
+          <Button
+            title="Check setup status"
+            onPress={() => onClose('closed')}
+          />
+        </View>
       </SafeAreaView>
     </Modal>
   );
@@ -214,6 +214,12 @@ const useStyles = createThemedStyles(colors => ({
     borderRadius: 4,
     backgroundColor: colors.brandDark,
   },
-  securityText: { flex: 1, color: colors.brandDark, fontSize: 12, fontWeight: '700' },
-  webView: { flex: 1, backgroundColor: '#ffffff' },
+  securityText: {
+    flex: 1,
+    color: colors.brandDark,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  content: { padding: 20, gap: 16 },
+  error: { color: '#b42318', fontSize: 14 },
 }));

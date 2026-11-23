@@ -1,3 +1,4 @@
+import PaymentSetupNotice from './PaymentSetupNotice';
 ﻿import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import {
@@ -371,6 +372,7 @@ export default function InvitationForm({
           <Text style={styles.recipient}>To {recipient}</Text>
         ) : null}
       </View>
+      <PaymentSetupNotice role="school" />
       {error ? (
         <Text accessibilityRole="alert" style={styles.error}>
           {error}

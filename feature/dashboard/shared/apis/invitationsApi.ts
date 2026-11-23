@@ -1,3 +1,4 @@
+import { paymentProtectedRequest, paymentSetupRole } from './paymentReadinessApi';
 import * as Keychain from 'react-native-keychain';
 import { protectedRequest, ApiError } from '../../../../utils/api/request';
 import { getAllPages } from '../../../../utils/api/pagination';
@@ -113,8 +114,10 @@ export async function decideInvitation(
     throw new Error('This decision is already being sent.');
   decisions.add(id);
   try {
+    const path = '/job-invitations/' + encodeURIComponent(id) + '/' + action;
+    if (action === 'accept') return await paymentProtectedRequest<Booking>('teacher', path, 'POST');
     return await protectedRequest<Invitation | Booking>(
-      '/job-invitations/' + encodeURIComponent(id) + '/' + action,
+      path,
       'POST',
     );
   } finally {
@@ -147,7 +150,8 @@ export async function sendInvitation(payload?: InvitationRequest) {
       throw new Error('Your session changed.');
     if (!pending.invitation) {
       try {
-        pending.invitation = await protectedRequest<Invitation>(
+        pending.invitation = await paymentProtectedRequest<Invitation>(
+          'school',
           '/job-invitations',
           'POST',
           pending.payload,
@@ -157,6 +161,7 @@ export async function sendInvitation(payload?: InvitationRequest) {
         // Keep transport, authentication and server failures for the same-request retry.
         if (
           error instanceof ApiError &&
+          !paymentSetupRole(error) &&
           [400, 403, 404, 409, 422].includes(error.status)
         )
           await Keychain.resetGenericPassword({ service });

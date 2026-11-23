@@ -21,6 +21,7 @@ type Props = {
 };
 
 export default function PostedJobsPanel(props: Props) {
+  const paymentReady = useAppSelector(state => state.paymentSetup.school === 'ready');
   const jobStyles = useJobStyles();
   const schoolActive = useAppSelector(
     state => state.schoolDashboard.profileStatus === 'ACTIVE',
@@ -36,7 +37,7 @@ export default function PostedJobsPanel(props: Props) {
           </Text>
         </View>
         <Button
-          title="Post a job"
+          title={paymentReady ? 'Post a job' : 'Connect card to post'}
           disabled={!schoolActive}
           compact
           icon={<Plus color="#ffffff" size={18} />}

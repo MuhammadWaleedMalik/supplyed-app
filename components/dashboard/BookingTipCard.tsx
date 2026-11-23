@@ -181,11 +181,11 @@ export default function BookingTipCard({ booking, role, onChanged }: Props) {
     if (
       amountPence === null ||
       !Number.isSafeInteger(amountPence) ||
-      amountPence < 1 ||
-      amountPence > 99_999_999
+      amountPence < (existingAmount === undefined ? 30 : 1) ||
+      amountPence > 100_000
     ) {
       setError(
-        'Enter an amount between £0.01 and £999,999.99, with up to two decimal places. Stripe also requires a minimum total including the fee.',
+        'Enter a tip between £0.30 and £1,000, with up to two decimal places.',
       );
       return;
     }
@@ -211,7 +211,7 @@ export default function BookingTipCard({ booking, role, onChanged }: Props) {
         setCheckout(result);
         setShowForm(false);
         setNotice(
-          'Review the tip and SupplyED fee below before continuing to Stripe.',
+          'Review the tip and total below before continuing to Stripe.',
         );
       });
     } catch (problem) {
@@ -317,6 +317,7 @@ export default function BookingTipCard({ booking, role, onChanged }: Props) {
     <View style={styles.section}>
       <Text style={styles.cardTitle}>Optional teacher tip</Text>
       <Text style={styles.cardBody}>{tipMessage(tip)}</Text>
+      <Text style={styles.cardBody}>New tips have no SupplyED fee. The teacher receives the full tip amount.</Text>
       {tip?.amountRefundedPence && tip.status !== 'REFUNDED' ? (
         <Text style={styles.cardBody}>
           Partially refunded: {formatPence(tip.amountRefundedPence)} of{' '}
@@ -335,7 +336,7 @@ export default function BookingTipCard({ booking, role, onChanged }: Props) {
             Teacher tip: {formatPence(checkout.tipAmountPence)}
           </Text>
           <Text style={styles.cardBody}>
-            SupplyED fee: {formatPence(checkout.feeAmountPence)}
+            {checkout.feeAmountPence === 0 ? 'No SupplyED fee' : 'Previously reserved SupplyED fee: ' + formatPence(checkout.feeAmountPence)}
           </Text>
           <Text style={styles.cardTitle}>
             Total payment: {formatPence(checkout.totalAmountPence)}
@@ -379,7 +380,7 @@ export default function BookingTipCard({ booking, role, onChanged }: Props) {
             disabled={busy}
           />
           <Button
-            title="Review tip and fee"
+            title="Review tip"
             onPress={() => prepareTip()}
             disabled={busy}
             loading={busy}

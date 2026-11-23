@@ -1,3 +1,5 @@
+import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import { showPaymentSetup } from '../../feature/dashboard/shared/store/paymentSetupSlice';
 import { plannedLabel } from '../../utils/jobs/workSchedule';
 import { useTheme } from '../Ui/theme';
 import { useInvitationTags } from '../../feature/dashboard/shared/hooks/useInvitationTags';
@@ -47,6 +49,8 @@ function JobCard({
   initialMatch?: MatchScore;
   invited: boolean;
 }) {
+  const dispatch = useAppDispatch();
+  const paymentReady = useAppSelector(state => state.paymentSetup.teacher === 'ready');
   const styles = useStyles();
   const { urgentBanner } = useTheme();
   const profile = useLimitedProfile();
@@ -189,10 +193,10 @@ function JobCard({
             ? 'Already applied'
             : unavailable
             ? 'Job unavailable'
-            : 'Apply for this role'
+            : !paymentReady ? 'Set up payouts to apply' : 'Apply for this role'
         }
         disabled={applied || unavailable || availability?.available === false}
-        onPress={() => onApply(job)}
+        onPress={() => paymentReady ? onApply(job) : dispatch(showPaymentSetup(true))}
       />
     </View>
   );

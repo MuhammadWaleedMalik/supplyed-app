@@ -76,3 +76,7 @@ yarn-error.log
 
 # Local backend address
 .env
+
+# Private Play upload credentials and generated release downloads
+android/upload-signing.properties
+/releases/

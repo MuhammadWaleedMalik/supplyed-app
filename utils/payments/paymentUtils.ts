@@ -44,6 +44,7 @@ export function isStripeCheckoutUrl(value?: string | null) {
 
 export function requiresCardAuthentication(value?: string | null) {
   return [
+    'ACTION_REQUIRED',
     'authentication_required',
     'invoice_payment_intent_requires_action',
     'payment_intent_requires_action',

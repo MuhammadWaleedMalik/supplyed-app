@@ -44,7 +44,7 @@ export default function InvoiceDetails({ invoice }: { invoice: Invoice }) {
         Teacher pay: {formatPence(invoice.teacherAmountPence, invoice.currency)}
       </Text>
       <Text style={styles.cardBody}>
-        Fee: {formatPence(invoice.feeAmountPence, invoice.currency)}
+        SupplyED fee: {formatPence(invoice.feeAmountPence, invoice.currency)}
       </Text>
       <Text style={styles.cardBody}>
         Total: {formatPence(invoice.totalAmountPence, invoice.currency)}

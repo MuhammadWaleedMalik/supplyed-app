@@ -1,3 +1,4 @@
+import { paymentProtectedRequest } from './paymentReadinessApi';
 import {
   plannedPayload,
   scheduleDateWindow,
@@ -552,7 +553,7 @@ export async function createJob(data: JobForm) {
   let created: Job;
   try {
     assertSessionVersion(version);
-    created = await protectedRequest<Job>(endpoints.jobs, 'POST', payload);
+    created = await paymentProtectedRequest<Job>('school', endpoints.jobs, 'POST', payload);
   } catch (error) {
     if (
       !(error instanceof ApiError) ||
@@ -572,7 +573,8 @@ export async function createJob(data: JobForm) {
   if (data.status === 'ACTIVE') {
     try {
       assertSessionVersion(version);
-      return await protectedRequest<Job>(
+      return await paymentProtectedRequest<Job>(
+        'school',
         endpoints.jobs + '/' + encodeURIComponent(created.id),
         'PATCH',
         { status: 'ACTIVE' },
@@ -798,8 +800,10 @@ export async function updateDraftJob(original: Job, data: JobForm) {
   if (data.status === 'ACTIVE') validateBookableJob({ ...latest, ...changed });
   if (!Object.keys(changed).length) return latest;
   assertSessionVersion(version);
+  const path = endpoints.jobs + '/' + encodeURIComponent(original.id);
+  if (changed.status === 'ACTIVE') return paymentProtectedRequest<Job>('school', path, 'PATCH', changed);
   return protectedRequest<Job>(
-    endpoints.jobs + '/' + encodeURIComponent(original.id),
+    path,
     'PATCH',
     changed,
   );

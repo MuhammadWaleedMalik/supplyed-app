@@ -228,11 +228,11 @@ export default function SchoolBillingCard({
         result.setupStatus === 'FAILED'
           ? result.lastSetupError ||
               'Card setup failed. You can try a fresh setup.'
-          : checked.state === 'resolved' && result.setupStatus === 'READY'
+          : checked.state === 'resolved' && result.canEnableAutomaticPayments
           ? result.automaticPaymentsEnabled
             ? 'Your saved card is ready and automatic payments are enabled.'
             : 'Your saved card is ready. Automatic payments are off.'
-          : result.setupStatus === 'READY' &&
+          : result.canEnableAutomaticPayments &&
             flow.kind === 'school-card' &&
             flow.replacingCard
           ? 'Your currently saved card is ready. Complete the replacement in Stripe, then check the saved card details again.'
@@ -292,7 +292,7 @@ export default function SchoolBillingCard({
       <ConfirmDialog
         visible={confirmRemove}
         title="Remove payment method?"
-        description="Automatic booking payments will be disabled until a new card is connected. A payment already processing may still complete."
+        description="Posting jobs and inviting teachers will be blocked, and automatic booking payments will be disabled, until a new card is connected. A payment already processing may still complete."
         confirmLabel="Remove card"
         destructive
         onClose={() => setConfirmRemove(false)}
@@ -337,7 +337,7 @@ export default function SchoolBillingCard({
                 : 'Set up automatic card payments'}
             </Text>
             <Text style={styles.cardNote}>
-              Enter your card details in Stripe's secure mobile window. SupplyED stores
+              Enter your card details in Stripe's secure browser page. SupplyED stores
               Stripe references and masked details only. No booking payment is
               taken during card setup.
             </Text>
@@ -350,7 +350,8 @@ export default function SchoolBillingCard({
             <Text style={styles.cardNote}>
               Payments follow each booking's agreed schedule: daily, weekly,
               monthly or on completion. The amount is payable teacher earnings
-              plus the displayed SupplyED fee. Absences are excluded where
+              plus a £18 SupplyED fee per new invoice. Each payment period can
+              create a separate invoice. New tips have no SupplyED fee. Absences are excluded where
               attendance determines pay. I can turn off future automatic
               payments in Billing.
             </Text>

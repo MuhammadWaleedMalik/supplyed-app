@@ -65,6 +65,13 @@ def enableProguardInReleaseBuilds = false
 def localInstallableRelease =
     providers.gradleProperty("localInstallableRelease").orNull == "true"
 
+// Keep the upload key and passwords outside version control.
+def uploadSigningFile = rootProject.file("upload-signing.properties")
+def uploadSigning = new Properties()
+if (uploadSigningFile.exists()) {
+    uploadSigningFile.withInputStream { uploadSigning.load(it) }
+}
+
 /**
  * The preferred build flavor of JavaScriptCore (JSC)
  *
@@ -98,8 +105,8 @@ android {
         applicationId "com.supplyed"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode providers.gradleProperty("releaseVersionCode").getOrElse("1").toInteger()
+        versionName providers.gradleProperty("releaseVersionName").getOrElse("1.0")
         if (System.getProperty("os.name").startsWith("Windows")) {
             externalNativeBuild {
                 cmake {
@@ -117,6 +124,14 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        if (uploadSigningFile.exists()) {
+            release {
+                storeFile rootProject.file(uploadSigning.getProperty("storeFile"))
+                storePassword uploadSigning.getProperty("storePassword")
+                keyAlias uploadSigning.getProperty("keyAlias")
+                keyPassword uploadSigning.getProperty("keyPassword")
+            }
+        }
     }
     buildTypes {
         debug {
@@ -129,11 +144,20 @@ android {
             ]
             if (localInstallableRelease) {
                 signingConfig signingConfigs.debug
+            } else if (uploadSigningFile.exists()) {
+                signingConfig signingConfigs.release
             }
-            // Configure the production upload key in CI/Android Studio.
-            // Never silently distribute a release signed with the public debug key.
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+        }
+    }
+}
+
+// An upload must never silently produce an unsigned or debug-signed bundle.
+tasks.matching { it.name == "bundleRelease" }.configureEach {
+    doFirst {
+        if (localInstallableRelease || !uploadSigningFile.exists()) {
+            throw new GradleException("Play bundles require android/upload-signing.properties and a private upload key.")
         }
     }
 }

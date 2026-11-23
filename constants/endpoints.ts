@@ -1,4 +1,7 @@
 export const endpoints = {
+  degreeCheck: '/degree-checks/me',
+  degreeInstitutions: '/degree-checks/institutions',
+  degreeConsentUpload: '/degree-checks/me/consent-upload-url',
   foundingInterest: '/contact/founding-interest',
   waitlistDetails: (id: string) =>
     '/contact/founding-interest/' + encodeURIComponent(id) + '/details',

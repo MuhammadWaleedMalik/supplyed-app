@@ -1,3 +1,4 @@
+import { paymentProtectedRequest } from './paymentReadinessApi';
 import { richTextToPlainText } from '../../../../utils/ui/richText';
 import { sanitizeHtml } from '../../../../utils/ui/safeHtml';
 import { endpoints } from '../../../../constants/endpoints';
@@ -74,7 +75,7 @@ export async function createApplication(jobId: string, coverLetter: string) {
       'Your proposal must be 2,000 characters or fewer including formatting.',
     );
   try {
-    return await protectedRequest<Application>(endpoints.applications, 'POST', {
+    return await paymentProtectedRequest<Application>('teacher', endpoints.applications, 'POST', {
       jobId,
       coverLetter: serialized,
     });

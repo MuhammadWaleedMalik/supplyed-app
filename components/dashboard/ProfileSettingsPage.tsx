@@ -1,3 +1,4 @@
+import DegreeVerificationCard from '../documents/DegreeVerificationCard';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -55,7 +56,7 @@ export default function ProfileSettingsPage({ type, title, onBack, onVerifyIdent
         { value: 'account', label: 'Account' },
         { value: 'history', label: 'History' },
       ];
-  if (type === 'teacher') sections.push({ value: 'identity', label: 'Identity & DBS' });
+  if (type === 'teacher') sections.push({ value: 'identity', label: 'Verification' });
   const hints: Record<Section, string> = {
     account: 'Your photo, name, email and phone verification.',
     profile:
@@ -65,7 +66,7 @@ export default function ProfileSettingsPage({ type, title, onBack, onVerifyIdent
     preferences: 'Appearance, notifications and payment preferences.',
     history: 'Your work, applications, reviews and verification status.',
     availability: 'Choose when schools can match you with teaching work.',
-    identity: 'Your identity, right to work and DBS checks.',
+    identity: 'Your identity, right to work, DBS and optional degree checks.',
   };
 
   useEffect(() => {
@@ -190,7 +191,10 @@ export default function ProfileSettingsPage({ type, title, onBack, onVerifyIdent
             <AvailabilityCard />
           ) : null}
           {section === 'identity' && type === 'teacher' && form.settings?.profile.id ? (
-            <IdentityVerificationCard showDbs onVerify={onVerifyIdentity} />
+            <>
+              <IdentityVerificationCard showDbs onVerify={onVerifyIdentity} />
+              <DegreeVerificationCard />
+            </>
           ) : null}
         </ScrollView>
         {editable ? (

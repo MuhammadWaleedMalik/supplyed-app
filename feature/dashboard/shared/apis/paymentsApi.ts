@@ -1,3 +1,6 @@
+import { store } from '../../../../store';
+import { getSessionVersion } from '../../../../utils/api/session';
+import { PaymentRole, setPaymentReadiness } from '../store/paymentSetupSlice';
 import { endpoints } from '../../../../constants/endpoints';
 import { protectedRequest } from '../../../../utils/api/request';
 
@@ -78,13 +81,68 @@ export type BookingTipCheckout = {
 
 export type BookingTipResult = {
   id: string;
-  status: 'PENDING' | 'PROCESSING' | 'PAID' | 'FAILED' | 'CANCELLED' | 'REFUNDED';
+  status:
+    | 'PENDING'
+    | 'PROCESSING'
+    | 'PAID'
+    | 'FAILED'
+    | 'CANCELLED'
+    | 'REFUNDED';
   tipAmountPence: number;
   totalAmountPence: number;
 };
 
+// Share status reads between the dashboard, setup card and action checks.
+const statusAttempts = { school: 0, teacher: 0 };
+const statusReads = new Map<
+  PaymentRole,
+  { version: number; request: Promise<SchoolBilling | PayoutAccount> }
+>();
+
+function readStatus<T extends SchoolBilling | PayoutAccount>(
+  role: PaymentRole,
+  path: string,
+): Promise<T> {
+  const version = getSessionVersion();
+  const pending = statusReads.get(role);
+  if (pending?.version === version) return pending.request as Promise<T>;
+  store.dispatch(setPaymentReadiness({ role, status: 'loading' }));
+  const request = saveStatus<T>(role, path).finally(() => {
+    if (statusReads.get(role)?.request === request) statusReads.delete(role);
+  });
+  statusReads.set(role, { version, request });
+  return request;
+}
+
+async function saveStatus<T extends SchoolBilling | PayoutAccount>(
+  role: PaymentRole,
+  path: string,
+  method = 'GET',
+  body?: object,
+): Promise<T> {
+  const version = getSessionVersion();
+  const attempt = ++statusAttempts[role];
+  try {
+    const result = await protectedRequest<T>(path, method, body);
+    if (version === getSessionVersion() && attempt === statusAttempts[role]) {
+      const ready =
+        'canEnableAutomaticPayments' in result
+          ? result.canEnableAutomaticPayments === true
+          : result.ready === true;
+      store.dispatch(
+        setPaymentReadiness({ role, status: ready ? 'ready' : 'required' }),
+      );
+    }
+    return result;
+  } catch (error) {
+    if (version === getSessionVersion() && attempt === statusAttempts[role])
+      store.dispatch(setPaymentReadiness({ role, status: 'error' }));
+    throw error;
+  }
+}
+
 export function getPayoutAccount() {
-  return protectedRequest<PayoutAccount>(endpoints.payoutAccount);
+  return readStatus<PayoutAccount>('teacher', endpoints.payoutAccount);
 }
 
 export function createPayoutOnboardingLink() {
@@ -114,7 +172,7 @@ export function getInstructorPayoutAccount(instructorId: string) {
 }
 
 export function getSchoolBilling() {
-  return protectedRequest<SchoolBilling>(endpoints.schoolBilling);
+  return readStatus<SchoolBilling>('school', endpoints.schoolBilling);
 }
 
 export function createSchoolBillingSetup() {
@@ -126,20 +184,26 @@ export function createSchoolBillingSetup() {
 }
 
 export function syncSchoolBilling(sessionId: string) {
-  return protectedRequest<SchoolBilling>(endpoints.schoolBillingSync, 'POST', {
-    sessionId,
-  });
+  return saveStatus<SchoolBilling>(
+    'school',
+    endpoints.schoolBillingSync,
+    'POST',
+    {
+      sessionId,
+    },
+  );
 }
 
 export function updateAutomaticPayments(enabled: boolean) {
-  return protectedRequest<SchoolBilling>(endpoints.schoolBilling, 'PATCH', {
+  return saveStatus<SchoolBilling>('school', endpoints.schoolBilling, 'PATCH', {
     automaticPaymentsEnabled: enabled,
     ...(enabled ? { consentToTerms: true } : {}),
   });
 }
 
 export function removeSchoolPaymentMethod() {
-  return protectedRequest<SchoolBilling>(
+  return saveStatus<SchoolBilling>(
+    'school',
     endpoints.schoolBillingPaymentMethod,
     'DELETE',
   );

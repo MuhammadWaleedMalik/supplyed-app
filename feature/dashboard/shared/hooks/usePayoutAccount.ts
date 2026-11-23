@@ -126,7 +126,7 @@ export function usePayoutAccount() {
           throw new Error('Unable to save payout setup for recovery.');
         setPayoutUrl(link.url);
         setNotice(
-          'Complete your payout details securely in the Stripe window.',
+          'Complete your payout details securely in your browser, then return here.',
         );
       });
     } catch (problem) {

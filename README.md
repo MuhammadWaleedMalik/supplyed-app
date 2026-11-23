@@ -236,8 +236,15 @@ npm run sync-env -- --release
 
 Release API requests and sockets reject HTTP. Android release manifests also
 disable cleartext traffic. Debug builds retain HTTP support for local backends.
-Android releases are unsigned until an upload signing configuration is supplied
-in CI or Android Studio; they no longer fall back to the public debug keystore.
+Android Play bundles use the private upload key configured in the ignored
+`android/upload-signing.properties` file (`storeFile`, `storePassword`,
+`keyAlias`, `keyPassword`; the keystore path is relative to `android/`).
+Back up this file and `android/signing/supplyed-upload.keystore` securely.
+With the Android SDK and Java installed, run `npm run android:bundle` to
+validate the HTTPS configuration and generate the signed upload at
+`releases/supplyed-play-release.aab`. Each later Play upload needs a higher
+version code, for example `npm run android:bundle -- -PreleaseVersionCode=2`.
+Play bundles reject unsigned or local debug-key signing.
 Never commit signing passwords or private keys. Configure the iOS bundle ID,
 team, signing, and privacy disclosures on macOS before distribution.
 

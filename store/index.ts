@@ -5,9 +5,11 @@ import dashboardNavigation from '../feature/dashboard/shared/store/navigationSli
 import teacherDashboard from '../feature/dashboard/teacher/store/teacherSlice';
 import conversations from '../feature/dashboard/shared/store/conversationsSlice';
 import notifications from '../feature/dashboard/shared/store/notificationsSlice';
+import paymentSetup from '../feature/dashboard/shared/store/paymentSetupSlice';
 
 const resetSessionState = createAction('session/resetState');
 const appReducer = combineReducers({
+    paymentSetup,
     conversations,
     notifications,
     dashboardNavigation,

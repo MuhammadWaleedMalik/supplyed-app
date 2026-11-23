@@ -1,3 +1,4 @@
+import type { VerifiedDegree } from '../../../degreeVerification/apis/degreeVerificationApi';
 import {
   bookingPeriods,
   BookingPeriod,
@@ -8,6 +9,7 @@ import type { Application } from './applicationsApi';
 import type { ProfileDocument } from './profileDocumentsApi';
 
 export type LimitedProfile = {
+  verifiedDegree?: VerifiedDegree | null;
   bookings?: BookingPeriod[] | null;
   reviewType?: 'instructor' | 'institution';
   id: string;
@@ -29,6 +31,7 @@ export type LimitedProfile = {
 };
 
 export type InstructorPublicProfile = {
+  verifiedDegree?: VerifiedDegree | null;
   bookings?: BookingPeriod[] | null;
   id: string;
   fullName: string;
@@ -99,6 +102,7 @@ export async function getInstructorProfile(
   const memberSince = localDate(profile.memberSince);
   return {
     id: profile.id,
+    verifiedDegree: profile.verifiedDegree,
     bookings: bookingPeriods(profile.bookings),
     title: profile.fullName,
     reviewType: 'instructor',

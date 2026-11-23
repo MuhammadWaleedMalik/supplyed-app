@@ -1,3 +1,4 @@
+import PaymentSetupNotice from './PaymentSetupNotice';
 import React, { useState } from 'react';
 import { Text, View } from 'react-native';
 import type { Invitation } from '../../feature/dashboard/shared/apis/invitationsApi';
@@ -68,6 +69,7 @@ export default function InvitationDetails({
   }
   return (
     <View style={styles.section}>
+      {role === 'teacher' && state === 'PENDING' ? <PaymentSetupNotice role="teacher" /> : null}
       <LimitedProfileCard
         profile={profile.profile}
         loading={profile.loading}

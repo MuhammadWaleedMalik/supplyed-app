@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "android": "node scripts/runAndroid.js",
+    "android:bundle": "node scripts/buildAndroidRelease.js",
     "ios": "react-native run-ios",
     "lint": "eslint .",
     "start": "react-native start",

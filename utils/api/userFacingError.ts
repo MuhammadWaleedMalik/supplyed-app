@@ -1,4 +1,8 @@
 const messages: Record<string, string> = {
+  SCHOOL_CARD_REQUIRED:
+    'Connect a card with Stripe before posting jobs or inviting teachers. Your form has been kept.',
+  TEACHER_PAYOUT_SETUP_REQUIRED:
+    'Finish your bank payout setup with Stripe before applying or accepting a job. Your form has been kept.',
   SCHOOL_INACTIVE:
     'Your school must be active and approved to publish, invite or hire. Existing bookings and history remain available.',
   INSTRUCTOR_DOCUMENTS_NOT_VERIFIED:

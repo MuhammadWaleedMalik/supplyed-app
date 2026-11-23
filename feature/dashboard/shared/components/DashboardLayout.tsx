@@ -9,6 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import DashboardNav from '../../../../components/dashboard/DashboardNav';
 import NavigationContext from '../../../../components/dashboard/NavigationContext';
 import DashboardTopBar from '../../../../components/dashboard/DashboardTopBar';
+import PaymentSetupBanner from '../../../../components/dashboard/PaymentSetupBanner';
 import { useStyles } from '../../../../components/dashboard/dashboardStyles';
 import type { DashboardPage } from '../store/navigationSlice';
 import { goBackToSource } from '../store/navigationSlice';
@@ -64,6 +65,7 @@ export default function DashboardLayout(props: Props) {
       ) : null}
 
       <NavigationContext />
+      <PaymentSetupBanner role={props.role} />
       {props.page === 'Messages' ||
       props.page === 'Dashboard' ||
       props.page === 'Teachers' ||

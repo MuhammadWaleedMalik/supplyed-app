@@ -233,7 +233,7 @@ export default function BookingInvoiceCard({ booking, role, onChanged }: Props) 
         visible={confirmingManual}
         title="Pay this booking manually?"
         context={current.job.title}
-        description="SupplyED will create one secure Stripe invoice from this booking. Its status is checked first, and a paid invoice cannot also be collected automatically."
+        description="SupplyED will create one secure Stripe invoice from this booking, including a £18 SupplyED fee. Its status is checked first, and a paid invoice cannot also be collected automatically."
         confirmLabel="Continue to payment"
         onClose={() => setConfirmingManual(false)}
         onConfirm={createManualInvoice}

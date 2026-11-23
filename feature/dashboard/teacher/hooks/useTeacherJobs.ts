@@ -1,3 +1,4 @@
+import { requirePaymentSetup } from '../../shared/apis/paymentReadinessApi';
 import { useSessionState } from '../../../../utils/ui/useSessionState';
 import { useEffect, useRef, useState } from 'react';
 import { getSessionVersion } from '../../../../utils/api/session';
@@ -209,6 +210,7 @@ export function useTeacherJobs() {
     const version = getSessionVersion();
     setFormError('');
     try {
+      await requirePaymentSetup('teacher');
       const [requirements, documents, profile] = await Promise.all([
         getRequirements(),
         getDocuments(),
