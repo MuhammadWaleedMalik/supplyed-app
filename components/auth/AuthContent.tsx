@@ -5,6 +5,7 @@ import AuthSwitch from './AuthSwitch';
 import LoginForm from './LoginForm';
 import RegisterForm from './RegisterForm';
 import SocialProviders from './SocialProviders';
+import LegalLinks from '../Ui/LegalLinks';
 import { AuthActions } from '../../feature/auth/apis/authApi';
 
 type Props = {
@@ -43,12 +44,8 @@ export default function AuthContent({
           ) : (
             <>
               <SocialProviders actions={actions} />
-              <View style={styles.divider}>
-                <View style={styles.line} />
-                <Text style={styles.dividerText}>EMAIL</Text>
-                <View style={styles.line} />
-              </View>
               <LoginForm actions={actions} />
+              <LegalLinks />
             </>
           )}
         </View>
@@ -76,12 +73,4 @@ const useStyles = createThemedStyles(colors => ({
     marginTop: 14,
   },
   wideCard: { padding: 24 },
-  divider: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  line: { height: 1, flex: 1, backgroundColor: colors.brandBorder },
-  dividerText: {
-    color: colors.muted,
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 1.5,
-  },
 }));

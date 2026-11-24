@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Linking, Text, View } from 'react-native';
 import { ShieldCheck } from 'lucide-react-native';
+import { PAYMENT_WEB_ORIGIN } from '../../constants/env';
 import { useIdentityVerification } from '../../feature/identityVerification/hooks/useIdentityVerification';
 import {
   describeDbsCheck,
@@ -44,7 +45,7 @@ export default function IdentityVerificationCard({
 
   async function openPrivacy() {
     try {
-      await Linking.openURL('https://supplyed.vercel.app/terms#privacy');
+      await Linking.openURL(`${PAYMENT_WEB_ORIGIN}/terms#privacy`);
     } catch {
       setPrivacyError(
         'Unable to open the privacy information. Please try again.',

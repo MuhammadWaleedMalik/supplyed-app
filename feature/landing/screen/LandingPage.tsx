@@ -12,6 +12,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import WaitlistForm from '../../../components/landing/WaitlistForm';
 import { useWaitlistStyles as useStyles } from '../../../components/landing/waitlistStyles';
 import Button from '../../../components/Ui/Button';
+import LegalLinks from '../../../components/Ui/LegalLinks';
 import { useWaitlist } from '../hooks/useWaitlist';
 import { WaitlistType } from '../apis/waitlistApi';
 
@@ -222,6 +223,7 @@ export default function LandingPage({ onLogin, onRegister }: Props) {
               onPress={() => join('TEACHER')}
               disabled={busy}
             />
+            <LegalLinks />
             <Text style={styles.small}>
               © 2026 SupplyEd · Blackburn, Lancashire
             </Text>

@@ -105,7 +105,7 @@ android {
         applicationId "com.supplyed"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode providers.gradleProperty("releaseVersionCode").getOrElse("1").toInteger()
+        versionCode providers.gradleProperty("releaseVersionCode").getOrElse("3").toInteger()
         versionName providers.gradleProperty("releaseVersionName").getOrElse("1.0")
         if (System.getProperty("os.name").startsWith("Windows")) {
             externalNativeBuild {
@@ -151,6 +151,17 @@ android {
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
     }
+}
+
+// Android Studio and command-line builds use the same current .env settings.
+def syncReleaseEnv = tasks.register("syncReleaseEnv", Exec) {
+    workingDir rootProject.file("..")
+    commandLine "node", "scripts/syncEnv.js"
+    if (!localInstallableRelease) args "--release"
+    if (providers.gradleProperty("internalTestRelease").orNull == "true") args "--internal-test"
+}
+tasks.matching { it.name == "createBundleReleaseJsAndAssets" }.configureEach {
+    dependsOn syncReleaseEnv
 }
 
 // An upload must never silently produce an unsigned or debug-signed bundle.

@@ -7,6 +7,8 @@ const envText = fs.existsSync(envFile)
   ? fs.readFileSync(envFile, 'utf8').replace(/^\uFEFF/, '')
   : '';
 const values = envText ? parseEnv(envText) : {};
+const release = process.argv.includes('--release');
+const internalTest = process.argv.includes('--internal-test');
 
 function apiUrl(name, fallback) {
   // A checkout's explicit .env is the local source of truth. Environment
@@ -23,8 +25,13 @@ function apiUrl(name, fallback) {
     throw new Error(
       `${name} must be an HTTP(S) API URL without credentials, query, or fragment.`,
     );
-  if (process.argv.includes('--release') && url.protocol !== 'https:')
+  if (release && url.protocol !== 'https:')
     throw new Error(`${name} must use HTTPS for a release build.`);
+  const developmentHost = /(^|[.-])(dev|development|test|testing|staging|localhost|local)([.-]|$)/.test(url.hostname);
+  if (release && !internalTest && developmentHost)
+    throw new Error(
+      `${name} points to a development server. Set the production HTTPS API URL, or use --internal-test for a test build.`,
+    );
   return url.toString().replace(/\/+$/, '');
 }
 

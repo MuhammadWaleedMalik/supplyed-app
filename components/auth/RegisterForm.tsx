@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import Button from '../Ui/Button';
 import Input from '../Ui/Input';
 import ValidationChecklist from '../Ui/ValidationChecklist';
+import LegalLinks from '../Ui/LegalLinks';
 import AuthOptions from './AuthOptions';
 import SocialProviders from './SocialProviders';
 import RoleSelection from '../onboarding/RoleSelection';
@@ -34,11 +35,6 @@ export default function RegisterForm({
         actions={actions}
         disabled={!form.type || !form.agreed || form.loading}
       />
-      <View style={styles.divider}>
-        <View style={styles.line} />
-        <Text style={styles.dividerText}>EMAIL</Text>
-        <View style={styles.line} />
-      </View>
       <View style={[styles.fields, wide && styles.wideFields]}>
         <Input
           label="EMAIL ADDRESS"
@@ -74,6 +70,7 @@ export default function RegisterForm({
         />
       </View>
       <AuthOptions register checked={form.agreed} onChange={form.setAgreed} />
+      <LegalLinks />
       {form.error ? <Text style={styles.error}>{form.error}</Text> : null}
       <Button
         title={form.loading ? 'Please wait...' : 'Create account'}
@@ -84,7 +81,7 @@ export default function RegisterForm({
   );
 }
 
-const useStyles = createThemedStyles(colors => ({
+const useStyles = createThemedStyles(() => ({
   form: { gap: 17 },
   fields: { gap: 14 },
   wideFields: { flexDirection: 'row', alignItems: 'flex-start' },
@@ -92,13 +89,5 @@ const useStyles = createThemedStyles(colors => ({
   half: { flex: 1, width: 'auto' },
   confirm: { width: '100%' },
   wideConfirm: { width: '49%' },
-  divider: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  line: { height: 1, flex: 1, backgroundColor: colors.brandBorder },
-  dividerText: {
-    color: colors.muted,
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 1.5,
-  },
   error: { color: '#c93251', fontSize: 12 },
 }));

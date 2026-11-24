@@ -221,14 +221,15 @@ Stripe test payments, and full login/onboarding on devices before release.
 
 ## Release configuration
 
-Node 22.11 or newer is required. `.env` is optional for local development;
+Use Node 22.13+, 24.3+, or 26+ to match React Native's supported versions.
+`.env` is optional for local development;
 the fallback addresses target the Android emulator and iOS simulator. The local
 `.env` takes precedence; process environment variables supply values in CI or
 when the local value is missing. Quoted dotenv values are supported.
 Only public API addresses and OAuth client IDs belong in generated client configuration.
 
-Before building a release on either platform, set both `API_BASE_URL_ANDROID`
-and `API_BASE_URL_IOS` to the deployment's HTTPS API URL, then run:
+Before building a production release, set both `API_BASE_URL_ANDROID`
+and `API_BASE_URL_IOS` to the production HTTPS API URL, then run:
 
 ```sh
 npm run sync-env -- --release
@@ -241,9 +242,25 @@ Android Play bundles use the private upload key configured in the ignored
 `keyAlias`, `keyPassword`; the keystore path is relative to `android/`).
 Back up this file and `android/signing/supplyed-upload.keystore` securely.
 With the Android SDK and Java installed, run `npm run android:bundle` to
-validate the HTTPS configuration and generate the signed upload at
-`releases/supplyed-play-release.aab`. Each later Play upload needs a higher
-version code, for example `npm run android:bundle -- -PreleaseVersionCode=2`.
+generate `releases/supplyed-play-release.aab`. Android Studio and this command
+both refresh the configuration before bundling JavaScript. Production builds
+reject known development, test and staging API hostnames.
+
+The current API is `https://api.dev.supplyed.co.uk/api`. Until the production
+API is ready, build for internal testing with:
+
+```sh
+npm run android:bundle -- --internal-test
+```
+
+This creates `releases/supplyed-internal-test.aab`, still using HTTPS and the
+private upload key. In Android Studio, the equivalent Gradle property is
+`internalTestRelease=true`; remove it before a production build.
+
+The default version code is now 3. Each Play upload needs a code higher than
+every previous upload, for example `npm run android:bundle -- -PreleaseVersionCode=4`.
+Check Play Console for the highest used code before uploading. Always build
+again after changing the app; old files in `releases` contain old code.
 Play bundles reject unsigned or local debug-key signing.
 Never commit signing passwords or private keys. Configure the iOS bundle ID,
 team, signing, and privacy disclosures on macOS before distribution.
@@ -255,7 +272,7 @@ Set `GOOGLE_WEB_CLIENT_ID` and `GOOGLE_IOS_CLIENT_ID` in `.env`, then run
 URL scheme. The backend must accept the web client ID as its token audience;
 register the Android package/signing fingerprints and iOS bundle ID in the same
 Google project. See the [official native Google setup](https://react-native-google-signin.github.io/docs/setting-up/get-config).
-The button stays disabled until the public IDs are supplied. No client secret
+The button and its email divider stay hidden until the public IDs are supplied. No client secret
 belongs in the app. Microsoft sign-in has no documented backend contract and
 is not shown as a working provider.
 
@@ -269,6 +286,36 @@ Live end-to-end checks need authenticated test accounts, a connected device or
 simulator, and working Stripe/Twilio backend configuration. On development
 backends without Twilio configured, the SMS code can be logged by the backend
 instead of delivered.
+
+### Waiting for backend or website support
+
+These are postponed; the app does not call invented endpoints or show controls
+that claim to delete, report or block without server support.
+
+- **Account deletion:** an authenticated deletion request for the current user,
+  session revocation, associated data cleanup, and a public deletion-request
+  page. Document any retained records and when deletion finishes.
+- **Report and block:** report a user or message with a reason; block/unblock a
+  user; return the blocked state; enforce blocking for REST and socket messages.
+  Reports need an admin review process.
+- **Push notifications:** register/remove a user's device token and send FCM
+  notifications. Supply the Android Firebase configuration when this is ready.
+  Existing in-app and email notifications continue to work.
+- **Stripe return links:** host the mobile return page and Android domain
+  association, and return approved mobile callback URLs from the backend.
+  The app already refreshes payment status when users return from the browser.
+- **Production configuration:** supply the production API and website URLs.
+  Google login also needs public OAuth client IDs, Android signing fingerprints,
+  and the matching backend token audience before it can be enabled.
+- **Public policies:** replace the website's prototype privacy/terms wording
+  with the final policies. App links use `PAYMENT_WEB_ORIGIN` and `/terms#privacy`.
+
+After these are deployed, provide the API request/response examples and public
+page URLs so the remaining app controls can be connected.
+
+Google Play setup still needs Data safety, content rating, reviewer accounts,
+and any closed testing required by the developer account. A successful build
+does not verify these or replace testing login and payments on an Android phone.
 
 ## Consolidated handoff implementation (20 October 2026)
 

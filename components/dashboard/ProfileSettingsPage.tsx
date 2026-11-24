@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { AccountType } from '../../utils/onboarding/onboardingData';
 import { useProfileSettings } from '../../feature/dashboard/shared/hooks/useProfileSettings';
 import Button from '../Ui/Button';
+import LegalLinks from '../Ui/LegalLinks';
 import { ThemeSettingsCard } from '../Ui/ThemePicker';
 import AccountSettingsCard from './AccountSettingsCard';
 import ProfileSettingsCard from './ProfileSettingsCard';
@@ -173,6 +174,7 @@ export default function ProfileSettingsPage({ type, title, onBack, onVerifyIdent
               {type === 'teacher' ? (
                 <PayoutAccountCard showBalance={false} />
               ) : <SchoolBillingCard onNavigate={onBack} />}
+              <LegalLinks />
             </>
           ) : null}
           {section === 'history' && form.settings ? (
