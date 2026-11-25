@@ -1,0 +1,68 @@
+SupplyED - Google Play internal testing
+
+UPLOAD FILE
+supplyed-internal-test.aab
+Built on 23 November 2026. Other bundles in this folder are older builds.
+This Android App Bundle is for uploading to Google Play Console.
+An .aab is not installed directly on your phone. Google Play creates the
+appropriate APKs and installs the app for each tester.
+
+BUILD DETAILS
+App name: SupplyED
+Android package: com.supplyed
+Version: 1.0 (version code 3)
+Backend: https://api.dev.supplyed.co.uk/api
+The /api suffix is required by this backend's routes.
+Release traffic uses HTTPS and the build uses your private upload key.
+
+HOW TO START TESTING
+1. Open https://play.google.com/console and select your app, or create it.
+2. Open Test and release > Testing > Internal testing.
+3. Create a release. On your first release, complete Play App Signing setup;
+   Google can generate and manage the app signing key for you.
+4. Upload supplyed-internal-test.aab to the app bundles section.
+5. Enter release notes, then review and roll out the internal test release.
+   Complete any account or app setup tasks Play Console requires.
+6. In the Testers tab, add your Google account and any other tester emails,
+   save the list, then copy the testing opt-in link.
+7. Open that link on an Android phone using an allowed tester account, join
+   the test, and install SupplyED from Google Play. The first testing link
+   can take several hours to become available.
+
+KEEP YOUR UPLOAD KEY
+PRIVATE-supplyed-upload-key-backup.zip contains the private upload keystore,
+its password configuration, and its public certificate. Keep a secure backup
+for future app updates. Do not upload or share that ZIP with testers.
+The original key is android/signing/supplyed-upload.keystore.
+Its passwords are in android/upload-signing.properties (excluded from Git).
+
+FUTURE UPDATES
+From the supplyed-app project folder, build the next version using:
+npm run android:bundle -- --internal-test -PreleaseVersionCode=4
+Use a higher unused version code for every subsequent Play upload.
+Keep the same package name and upload key for this app.
+If com.supplyed already has a Play release using another upload key, restore
+that registered key before building an update.
+
+TESTING NOTES
+The updated bundle passed the Android release build, bundletool validation,
+signature verification and 16 KB native library alignment checks.
+Type checking, lint and 193 tests passed; 4 existing tests were skipped.
+No Android phone or emulator was available. Test actual login and main user
+flows on your phone after installing the internal test.
+Google sign-in is hidden because no Google OAuth client IDs are configured.
+Email/password sign-in uses the development backend above.
+This internal test does not by itself satisfy any separate closed-testing
+requirements that Play Console may show for a new personal developer account.
+
+BEFORE PRODUCTION
+Finish the backend/website items listed in README.md: account deletion,
+reporting/blocking, final privacy terms, and production configuration.
+Push notifications and automatic Stripe return links are also postponed.
+Set the production HTTPS API in .env and build with npm run android:bundle
+using a higher unused version code. Production builds reject known test hosts.
+Complete Play Console setup and device testing before publishing.
+
+GOOGLE'S INSTRUCTIONS
+https://support.google.com/googleplay/android-developer/answer/9845334?hl=en
+https://support.google.com/googleplay/android-developer/answer/9842756?hl=en

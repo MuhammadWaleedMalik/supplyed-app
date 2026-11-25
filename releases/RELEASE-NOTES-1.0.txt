@@ -1,0 +1,11 @@
+<en-GB>
+What's new in SupplyED 1.0:
+- Teacher degree verification.
+- Schools connect a card before posting jobs or inviting teachers.
+- Teachers connect a payout account before applying for or accepting jobs.
+- Clear £18 per-invoice fee information.
+- Optional teacher tips with no SupplyED tip fee.
+- Improved Stripe recovery and payment status checks.
+- Easier access to privacy and terms information.
+- Clearer account, payment and verification messages.
+</en-GB>
