@@ -30,4 +30,8 @@ const output = path.join(root, 'releases');
 fs.mkdirSync(output, { recursive: true });
 const bundle = path.join(output, internalTest ? 'supplyed-internal-test.aab' : 'supplyed-play-release.aab');
 fs.copyFileSync(path.join(root, 'android/app/build/outputs/bundle/release/app-release.aab'), bundle);
+// Keep the exact R8 mapping next to its bundle for deobfuscating crash reports.
+const mapping = bundle.replace(/\.aab$/, '-mapping.txt');
+fs.copyFileSync(path.join(root, 'android/app/build/outputs/mapping/release/mapping.txt'), mapping);
 console.log(`\n${internalTest ? 'Internal testing bundle' : 'Signed release bundle'}: ${bundle}`);
+console.log(`R8 mapping: ${mapping}`);

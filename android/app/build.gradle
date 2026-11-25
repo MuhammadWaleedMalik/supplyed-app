@@ -2,6 +2,26 @@ apply plugin: "com.android.application"
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
 
+// Apply the compatibility fix to the actual dependency bytecode in every variant.
+// Scope and expected call counts are checked in ReactNativeWindowVisitor.
+def windowPatchReactNativeVersion = new groovy.json.JsonSlurper().parse(
+    rootProject.file("../node_modules/react-native/package.json")
+).version
+if (windowPatchReactNativeVersion != "0.87.1") {
+    throw new GradleException("Review/remove the WindowUtil API 35 patch when updating React Native from 0.87.1.")
+}
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.instrumentation.transformClassesWith(
+            com.supplyed.compat.ReactNativeWindowVisitor,
+            com.android.build.api.instrumentation.InstrumentationScope.ALL
+        ) {}
+        variant.instrumentation.setAsmFramesComputationMode(
+            com.android.build.api.instrumentation.FramesComputationMode.COMPUTE_FRAMES_FOR_INSTRUMENTED_METHODS
+        )
+    }
+}
+
 /**
  * This is the configuration block to customize your React Native Android app.
  * By default you don't need to apply any configuration, just uncomment the lines you need.
@@ -55,9 +75,10 @@ react {
 }
 
 /**
- * Set this to true to Run Proguard on Release builds to minify the Java bytecode.
+ * Enable R8 optimization, shrinking and obfuscation for release builds.
+ * Keep debug builds unoptimized for development.
  */
-def enableProguardInReleaseBuilds = false
+def enableProguardInReleaseBuilds = true
 
 // Opt-in convenience build for installing a release variant directly on a
 // development device. This deliberately uses the public debug key and allows
@@ -105,7 +126,7 @@ android {
         applicationId "com.supplyed"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode providers.gradleProperty("releaseVersionCode").getOrElse("3").toInteger()
+        versionCode providers.gradleProperty("releaseVersionCode").getOrElse("5").toInteger()
         versionName providers.gradleProperty("releaseVersionName").getOrElse("1.0")
         if (System.getProperty("os.name").startsWith("Windows")) {
             externalNativeBuild {
@@ -148,6 +169,7 @@ android {
                 signingConfig signingConfigs.release
             }
             minifyEnabled enableProguardInReleaseBuilds
+            shrinkResources true
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
     }
@@ -176,6 +198,9 @@ tasks.matching { it.name == "bundleRelease" }.configureEach {
 dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
+
+    // 1.14 guards legacy system-bar APIs on Android 15+ in Material dialogs.
+    implementation("com.google.android.material:material:1.14.0")
 
     if (hermesEnabled.toBoolean()) {
         implementation("com.facebook.react:hermes-android")
