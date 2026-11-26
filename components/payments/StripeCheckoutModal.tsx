@@ -1,8 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { AppState, Linking, Modal, Pressable, Text, View } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { Linking, Modal, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { X } from 'lucide-react-native';
-import Button from '../Ui/Button';
+import { WebView, type WebViewNavigation } from 'react-native-webview';
 import { PAYMENT_WEB_ORIGIN } from '../../constants/env';
 import { createThemedStyles, useTheme } from '../Ui/theme';
 
@@ -31,6 +31,18 @@ function isDevelopmentReturnHost(hostname: string) {
   return Boolean(match && Number(match[1]) >= 16 && Number(match[1]) <= 31);
 }
 
+function isSupplyEdReturnUrl(url: URL) {
+  const configuredOrigin = new URL(PAYMENT_WEB_ORIGIN).origin;
+  if (url.origin === configuredOrigin) return true;
+  if (isDevelopmentReturnHost(url.hostname))
+    return url.protocol === 'http:' || url.protocol === 'https:';
+  return (
+    url.protocol === 'https:' &&
+    (url.hostname === 'supplyed.co.uk' ||
+      url.hostname.endsWith('.supplyed.co.uk'))
+  );
+}
+
 export function checkoutReturn(
   value: string,
   returnPaths: string[],
@@ -50,12 +62,7 @@ export function checkoutReturn(
       path => path.replace(/\/$/, '') || '/',
     );
     if (!acceptedPaths.includes(pathname)) return null;
-    const productionOrigin = new URL(PAYMENT_WEB_ORIGIN).origin;
-    if (
-      url.origin !== productionOrigin &&
-      !isDevelopmentReturnHost(url.hostname)
-    )
-      return null;
+    if (!isSupplyEdReturnUrl(url)) return null;
 
     // Stripe return URLs are created by the authenticated backend. Development
     // servers can still return localhost or a LAN web address that a physical
@@ -88,41 +95,42 @@ export default function StripeCheckoutModal({
   const completed = useRef(false);
   const close = useRef(onClose);
   close.current = onClose;
-  const paths = useRef(returnPaths);
-  paths.current = returnPaths;
-  const [error, setError] = useState('');
 
   useEffect(() => {
     completed.current = false;
-    if (!visible) return;
-    let active = true;
-    let leftApp = false;
-    function finish(result: Result) {
-      if (!active || completed.current) return;
-      completed.current = true;
-      close.current(result);
-    }
-    const appState = AppState.addEventListener('change', state => {
-      if (state !== 'active') leftApp = true;
-      else if (leftApp) finish('closed');
-    });
-    const links = Linking.addEventListener('url', event => {
-      const result = checkoutReturn(event.url, paths.current);
-      if (result) finish(result);
-    });
-    setError('');
-    Linking.openURL(url).catch(() => {
-      if (active)
-        setError(
-          'Stripe could not be opened. Close this screen and try setup again.',
-        );
-    });
-    return () => {
-      active = false;
-      appState.remove();
-      links.remove();
-    };
   }, [url, visible]);
+
+  function finish(result: Result, afterNavigationDecision = false) {
+    if (completed.current) return;
+    completed.current = true;
+    if (afterNavigationDecision) {
+      // Return the navigation decision before unmounting the native WebView.
+      setTimeout(() => close.current(result), 0);
+      return;
+    }
+    close.current(result);
+  }
+
+  function allow(request: WebViewNavigation) {
+    const result = checkoutReturn(request.url, returnPaths);
+    if (result) {
+      finish(result, true);
+      return false;
+    }
+    try {
+      const protocol = new URL(request.url).protocol;
+      if (protocol === 'https:' || protocol === 'http:' || protocol === 'about:')
+        return true;
+    } catch {
+      return false;
+    }
+    Linking.openURL(request.url).catch(() => {});
+    return false;
+  }
+
+  // Hidden native modals can keep their children mounted. Fully unmount the
+  // WebView so the callers' about:blank fallback cannot load or close the app.
+  if (!visible) return null;
 
   return (
     <Modal
@@ -131,7 +139,7 @@ export default function StripeCheckoutModal({
       presentationStyle="pageSheet"
       statusBarTranslucent={false}
       navigationBarTranslucent={false}
-      onRequestClose={() => onClose('closed')}
+      onRequestClose={() => finish('closed')}
     >
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <View style={styles.header}>
@@ -143,7 +151,7 @@ export default function StripeCheckoutModal({
             accessibilityRole="button"
             accessibilityLabel="Close card setup"
             hitSlop={8}
-            onPress={() => onClose('closed')}
+            onPress={() => finish('closed')}
             style={styles.close}
           >
             <X size={22} color={colors.ink} />
@@ -153,21 +161,25 @@ export default function StripeCheckoutModal({
           <View style={styles.securityDot} />
           <Text style={styles.securityText}>{securityMessage}</Text>
         </View>
-        <View style={styles.content}>
-          <Text style={styles.securityText}>
-            Complete setup in your browser, then return to SupplyED. Your status
-            will be checked with Stripe.
-          </Text>
-          {error ? (
-            <Text accessibilityRole="alert" style={styles.error}>
-              {error}
-            </Text>
-          ) : null}
-          <Button
-            title="Check setup status"
-            onPress={() => onClose('closed')}
-          />
-        </View>
+        <WebView
+          source={{ uri: url }}
+          style={styles.webView}
+          onShouldStartLoadWithRequest={allow}
+          onNavigationStateChange={navigation => {
+            const result = checkoutReturn(navigation.url, returnPaths);
+            if (result) finish(result);
+          }}
+          onError={event => {
+            const result = checkoutReturn(event.nativeEvent.url, returnPaths);
+            if (result) finish(result);
+          }}
+          javaScriptEnabled
+          domStorageEnabled
+          sharedCookiesEnabled
+          thirdPartyCookiesEnabled
+          setSupportMultipleWindows={false}
+          startInLoadingState={false}
+        />
       </SafeAreaView>
     </Modal>
   );
@@ -220,6 +232,5 @@ const useStyles = createThemedStyles(colors => ({
     fontSize: 12,
     fontWeight: '700',
   },
-  content: { padding: 20, gap: 16 },
-  error: { color: '#b42318', fontSize: 14 },
+  webView: { flex: 1, backgroundColor: '#ffffff' },
 }));

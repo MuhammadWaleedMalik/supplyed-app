@@ -93,36 +93,32 @@ export default function ProfileSettingsPage({ type, title, onBack, onVerifyIdent
         style={settingsStyles.screenBody}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={settingsStyles.sectionTabsScroller}
-          contentContainerStyle={settingsStyles.sectionTabs}
-          keyboardShouldPersistTaps="always"
-        >
-          {sections.map(item => (
-            <Pressable
-              key={item.value}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: section === item.value }}
-              onPress={() => setSection(item.value)}
-              style={[
-                settingsStyles.sectionTab,
-                section === item.value && settingsStyles.sectionTabActive,
-              ]}
-            >
-              <Text
-                numberOfLines={1}
+        <View style={settingsStyles.sectionTabsScroller}>
+          <View style={settingsStyles.sectionTabs}>
+            {sections.map(item => (
+              <Pressable
+                key={item.value}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: section === item.value }}
+                onPress={() => setSection(item.value)}
                 style={[
-                  settingsStyles.sectionTabText,
-                  section === item.value && settingsStyles.sectionTabTextActive,
+                  settingsStyles.sectionTab,
+                  section === item.value && settingsStyles.sectionTabActive,
                 ]}
               >
-                {item.label}
-              </Text>
-            </Pressable>
-          ))}
-        </ScrollView>
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    settingsStyles.sectionTabText,
+                    section === item.value && settingsStyles.sectionTabTextActive,
+                  ]}
+                >
+                  {item.label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
         <ScrollView
           ref={scroll}
           contentContainerStyle={settingsStyles.page}
