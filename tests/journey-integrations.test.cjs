@@ -144,7 +144,8 @@ test('teacher profile tabs and dense sections remain compact and responsive', ()
 
   assert.match(styles, /sectionTabsScroller/);
   assert.match(styles, /minWidth: layout\.compact \? 104 : 116/);
-  assert.match(page, /horizontal/);
+  assert.doesNotMatch(page, /horizontal/);
+  assert.match(styles, /flexWrap: 'wrap'/);
   assert.match(page, /numberOfLines=\{1\}/);
   assert.match(styles, /availabilityDay/);
   assert.match(profile, /TEACHING PREFERENCES/);

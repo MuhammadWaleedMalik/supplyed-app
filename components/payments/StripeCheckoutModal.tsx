@@ -37,6 +37,18 @@ function isDevelopmentReturnHost(hostname: string) {
   return Boolean(match && Number(match[1]) >= 16 && Number(match[1]) <= 31);
 }
 
+function isSupplyEdReturnUrl(url: URL) {
+  const configuredOrigin = new URL(PAYMENT_WEB_ORIGIN).origin;
+  if (url.origin === configuredOrigin) return true;
+  if (isDevelopmentReturnHost(url.hostname))
+    return url.protocol === 'http:' || url.protocol === 'https:';
+  return (
+    url.protocol === 'https:' &&
+    (url.hostname === 'supplyed.co.uk' ||
+      url.hostname.endsWith('.supplyed.co.uk'))
+  );
+}
+
 export function checkoutReturn(
   value: string,
   returnPaths: string[],
@@ -54,12 +66,7 @@ export function checkoutReturn(
     const pathname = url.pathname.replace(/\/$/, '') || '/';
     const acceptedPaths = returnPaths.map(path => path.replace(/\/$/, '') || '/');
     if (!acceptedPaths.includes(pathname)) return null;
-    const productionOrigin = new URL(PAYMENT_WEB_ORIGIN).origin;
-    if (
-      url.origin !== productionOrigin &&
-      !isDevelopmentReturnHost(url.hostname)
-    )
-      return null;
+    if (!isSupplyEdReturnUrl(url)) return null;
 
     // Stripe return URLs are created by the authenticated backend. Development
     // servers can still return localhost or a LAN web address that a physical
@@ -90,21 +97,29 @@ export default function StripeCheckoutModal({
   const styles = useStyles();
   const { colors } = useTheme();
   const completed = useRef(false);
+  const close = useRef(onClose);
+  close.current = onClose;
 
   useEffect(() => {
     completed.current = false;
   }, [url, visible]);
 
-  function finish(result: Result) {
+  function finish(result: Result, afterNavigationDecision = false) {
     if (completed.current) return;
     completed.current = true;
-    onClose(result);
+    if (afterNavigationDecision) {
+      // Let WebKit receive the navigation decision before React unmounts the
+      // native view. This avoids an iOS delegate/dismissal race.
+      setTimeout(() => close.current(result), 0);
+      return;
+    }
+    close.current(result);
   }
 
   function allow(request: WebViewNavigation) {
     const result = checkoutReturn(request.url, returnPaths);
     if (result) {
-      finish(result);
+      finish(result, true);
       return false;
     }
     try {
@@ -118,6 +133,11 @@ export default function StripeCheckoutModal({
     return false;
   }
 
+  // A hidden React Native Modal can keep its children mounted. Never leave a
+  // WebView behind with the callers' `about:blank` fallback: on iOS that URI
+  // enters WKWebView's file-loading path and can abort the entire application.
+  if (!visible) return null;
+
   return (
     <Modal
       visible={visible}
@@ -125,7 +145,7 @@ export default function StripeCheckoutModal({
       presentationStyle="pageSheet"
       statusBarTranslucent={false}
       navigationBarTranslucent={false}
-      onRequestClose={() => onClose('closed')}
+      onRequestClose={() => finish('closed')}
     >
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <View style={styles.header}>
@@ -137,7 +157,7 @@ export default function StripeCheckoutModal({
             accessibilityRole="button"
             accessibilityLabel="Close card setup"
             hitSlop={8}
-            onPress={() => onClose('closed')}
+            onPress={() => finish('closed')}
             style={styles.close}
           >
             <X size={22} color={colors.ink} />

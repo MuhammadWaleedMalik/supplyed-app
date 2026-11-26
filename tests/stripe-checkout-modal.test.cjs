@@ -33,7 +33,10 @@ Module._load = function mockedLoad(request, parent, isMain) {
   }
   return originalLoad.call(this, request, parent, isMain);
 };
-const { checkoutReturn } = require('../components/payments/StripeCheckoutModal');
+const {
+  checkoutReturn,
+  default: StripeCheckoutModal,
+} = require('../components/payments/StripeCheckoutModal');
 Module._load = originalLoad;
 
 test('Stripe callbacks close before an unreachable local return page loads', () => {
@@ -63,6 +66,36 @@ test('Stripe callbacks close before an unreachable local return page loads', () 
   );
 });
 
+test('Stripe callbacks close on every SupplyED-owned web host', () => {
+  assert.equal(
+    checkoutReturn(
+      'https://supplyed.vercel.app/settings?setup=success&session_id=seti_123',
+      ['/settings'],
+    ),
+    'success',
+  );
+  assert.equal(
+    checkoutReturn('https://www.supplyed.co.uk/settings?setup=cancelled', [
+      '/settings',
+    ]),
+    'cancelled',
+  );
+  assert.equal(
+    checkoutReturn('https://app.dev.supplyed.co.uk/payouts/return', [
+      '/payouts/return',
+      '/payouts/refresh',
+    ]),
+    'success',
+  );
+  assert.equal(
+    checkoutReturn('https://supplyed.co.uk/payouts/refresh', [
+      '/payouts/return',
+      '/payouts/refresh',
+    ]),
+    'cancelled',
+  );
+});
+
 test('unrelated and incomplete URLs are not accepted as Stripe callbacks', () => {
   assert.equal(
     checkoutReturn('https://checkout.stripe.com/settings', ['/settings']),
@@ -76,4 +109,63 @@ test('unrelated and incomplete URLs are not accepted as Stripe callbacks', () =>
     checkoutReturn('https://example.com/settings?setup=success', ['/settings']),
     null,
   );
+  assert.equal(
+    checkoutReturn('https://supplyed.com/settings?setup=success', ['/settings']),
+    null,
+  );
+  assert.equal(
+    checkoutReturn('https://fake-supplyed.co.uk/settings?setup=success', [
+      '/settings',
+    ]),
+    null,
+  );
+  assert.equal(
+    checkoutReturn('http://supplyed.co.uk/settings?setup=success', ['/settings']),
+    null,
+  );
+});
+
+test('manual browser dismissal closes only once', () => {
+  const results = [];
+  const modal = StripeCheckoutModal({
+    url: 'https://checkout.stripe.com/c/pay/cs_test_123',
+    visible: true,
+    onClose: result => results.push(result),
+  });
+
+  modal.props.onRequestClose();
+  modal.props.onRequestClose();
+
+  assert.deepEqual(results, ['closed']);
+});
+
+test('closed Stripe sheets unmount instead of loading about:blank', () => {
+  const modal = StripeCheckoutModal({
+    url: 'about:blank',
+    visible: false,
+    onClose: () => {
+      throw new Error('A hidden Stripe sheet must not close again.');
+    },
+  });
+
+  assert.equal(modal, null);
+});
+
+test('Stripe return waits for the iOS navigation decision before unmounting', async () => {
+  const results = [];
+  const modal = StripeCheckoutModal({
+    url: 'https://checkout.stripe.com/c/pay/cs_test_123',
+    visible: true,
+    onClose: result => results.push(result),
+  });
+  const webView = modal.props.children.props.children[2];
+
+  const allowed = webView.props.onShouldStartLoadWithRequest({
+    url: 'https://supplyed.vercel.app/settings?setup=success',
+  });
+
+  assert.equal(allowed, false);
+  assert.deepEqual(results, []);
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.deepEqual(results, ['success']);
 });

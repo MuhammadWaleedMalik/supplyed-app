@@ -55,19 +55,17 @@ export default function AdminPaymentsScreen({
         <Text style={styles.title}>Admin workspace</Text>
         <Text style={styles.subtitle}>{email}</Text>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        <View style={styles.topActions}>
-          {['Invoices', 'Payouts', 'Users', 'Account', 'Settings'].map(item => (
-            <Button
-              key={item}
-              title={item}
-              variant={page === item ? 'primary' : 'social'}
-              onPress={() => setPage(item)}
-              compact
-            />
-          ))}
-        </View>
-      </ScrollView>
+      <View style={styles.topActions}>
+        {['Invoices', 'Payouts', 'Users', 'Account', 'Settings'].map(item => (
+          <Button
+            key={item}
+            title={item}
+            variant={page === item ? 'primary' : 'social'}
+            onPress={() => setPage(item)}
+            compact
+          />
+        ))}
+      </View>
     </>
   );
 

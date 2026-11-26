@@ -3,16 +3,22 @@ import { createThemedStyles } from '../Ui/theme';
 export const useSettingsStyles = createThemedStyles((colors, _common, layout) => ({
   screenBody: { flex: 1 },
   sectionTabsScroller: {
+    flexShrink: 0,
+    width: '100%',
     flexGrow: 0,
     marginTop: 12,
+    overflow: 'hidden',
   },
   sectionTabs: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 6,
     paddingHorizontal: 18,
     paddingVertical: 4,
   },
   sectionTab: {
+    flexGrow: 1,
+    flexBasis: layout.compact ? 104 : 116,
     minWidth: layout.compact ? 104 : 116,
     minHeight: 48,
     paddingHorizontal: 16,

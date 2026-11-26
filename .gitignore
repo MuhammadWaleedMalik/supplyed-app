@@ -76,3 +76,6 @@ yarn-error.log
 
 # Local backend address
 .env
+
+# Local signed builds, signing backups, mappings, and release instructions
+/releases/
