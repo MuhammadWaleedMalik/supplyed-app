@@ -1,7 +1,7 @@
 package com.supplyed.compat;
 
-import android.os.Build;
 import android.view.Window;
+import android.view.WindowManager.LayoutParams;
 import org.junit.Test;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
@@ -12,38 +12,27 @@ import static org.junit.Assert.*;
 
 public class ReactNativeWindowVisitorTest {
     @Test
-    public void preservesLegacyColorsAndFeatureFlagBeforeAndroid15() throws Exception {
+    public void leavesBarColoursAndCutoutToWindowTheme() throws Exception {
         Class<?> patched = loadPatchedFixture();
-        for (int sdk : new int[] {24, 28, 29, 30, 34}) {
-            Build.VERSION.SDK_INT = sdk;
-            Window window = new Window();
-            patched.getMethod("enableEdgeToEdge", Window.class).invoke(null, window);
-            assertEquals(1, window.statusCalls);
-            assertEquals(2, window.navigationCalls);
-            assertEquals(11, window.statusColor);
-            assertEquals(33, window.navigationColor);
-            for (boolean flag : new boolean[] {false, true}) {
-                patched.getField("isEdgeToEdgeFeatureFlagOn").setBoolean(null, flag);
-                assertEquals(flag, patched.getMethod("statusBarHide").invoke(null));
-                assertEquals(flag, patched.getMethod("statusBarShow").invoke(null));
-            }
-        }
+        Window window = new Window();
+        LayoutParams layout = new LayoutParams();
+        layout.layoutInDisplayCutoutMode = 3;
+        patched.getMethod("enableEdgeToEdge", Window.class, LayoutParams.class).invoke(null, window, layout);
+        assertEquals(0, window.statusCalls);
+        assertEquals(0, window.navigationCalls);
+        assertEquals(3, layout.layoutInDisplayCutoutMode);
     }
 
     @Test
-    public void skipsDeprecatedColorCallsAndUsesInsetsOnAndroid15AndLater() throws Exception {
+    public void statusBarVisibilityUsesInsetsWithoutChangingTheCutoutMode() throws Exception {
         Class<?> patched = loadPatchedFixture();
-        for (int sdk : new int[] {35, 36, 37}) {
-            Build.VERSION.SDK_INT = sdk;
-            Window window = new Window();
-            patched.getMethod("enableEdgeToEdge", Window.class).invoke(null, window);
-            assertEquals(0, window.statusCalls);
-            assertEquals(0, window.navigationCalls);
-            for (boolean flag : new boolean[] {false, true}) {
-                patched.getField("isEdgeToEdgeFeatureFlagOn").setBoolean(null, flag);
-                assertEquals(true, patched.getMethod("statusBarHide").invoke(null));
-                assertEquals(true, patched.getMethod("statusBarShow").invoke(null));
-            }
+        LayoutParams layout = new LayoutParams();
+        layout.layoutInDisplayCutoutMode = 3;
+        for (boolean flag : new boolean[] {false, true}) {
+            patched.getField("isEdgeToEdgeFeatureFlagOn").setBoolean(null, flag);
+            assertEquals(true, patched.getMethod("statusBarHide", LayoutParams.class).invoke(null, layout));
+            assertEquals(true, patched.getMethod("statusBarShow", LayoutParams.class).invoke(null, layout));
+            assertEquals(3, layout.layoutInDisplayCutoutMode);
         }
     }
 
@@ -60,7 +49,7 @@ public class ReactNativeWindowVisitorTest {
         source.visitField(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC,
                 "isEdgeToEdgeFeatureFlagOn", "Z", null, null).visitEnd();
         MethodVisitor colors = source.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC,
-                "enableEdgeToEdge", "(Landroid/view/Window;)V", null, null);
+                "enableEdgeToEdge", "(Landroid/view/Window;Landroid/view/WindowManager$LayoutParams;)V", null, null);
         colors.visitCode();
         String[] setters = {"setStatusBarColor", "setNavigationBarColor", "setNavigationBarColor"};
         for (int i = 0; i < setters.length; i++) {
@@ -68,13 +57,15 @@ public class ReactNativeWindowVisitorTest {
             colors.visitIntInsn(Opcodes.BIPUSH, 11 * (i + 1));
             colors.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "android/view/Window", setters[i], "(I)V", false);
         }
+        writeLegacyCutoutMode(colors, 1, Opcodes.ICONST_1);
         colors.visitInsn(Opcodes.RETURN);
         colors.visitMaxs(0, 0);
         colors.visitEnd();
         for (String name : new String[] {"statusBarHide", "statusBarShow"}) {
             MethodVisitor visibility = source.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC,
-                    name, "()Z", null, null);
+                    name, "(Landroid/view/WindowManager$LayoutParams;)Z", null, null);
             visibility.visitCode();
+            writeLegacyCutoutMode(visibility, 0, name.equals("statusBarHide") ? Opcodes.ICONST_1 : Opcodes.ICONST_0);
             visibility.visitFieldInsn(Opcodes.GETSTATIC, owner, "isEdgeToEdgeFeatureFlagOn", "Z");
             visibility.visitInsn(Opcodes.IRETURN);
             visibility.visitMaxs(0, 0);
@@ -87,5 +78,12 @@ public class ReactNativeWindowVisitorTest {
         return new ClassLoader(ReactNativeWindowVisitorTest.class.getClassLoader()) {
             Class<?> define() { return defineClass(null, bytes, 0, bytes.length); }
         }.define();
+    }
+
+    private static void writeLegacyCutoutMode(MethodVisitor method, int layoutIndex, int cutoutConstant) {
+        method.visitVarInsn(Opcodes.ALOAD, layoutIndex);
+        method.visitInsn(cutoutConstant);
+        method.visitFieldInsn(Opcodes.PUTFIELD, "android/view/WindowManager$LayoutParams",
+                "layoutInDisplayCutoutMode", "I");
     }
 }

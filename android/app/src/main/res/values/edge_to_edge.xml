@@ -1,0 +1,5 @@
+<resources>
+    <color name="edge_to_edge_navigation_bar_dark">#801b1b1b</color>
+    <color name="edge_to_edge_navigation_bar">@color/edge_to_edge_navigation_bar_dark</color>
+    <integer name="edge_to_edge_cutout_mode">0</integer>
+</resources>

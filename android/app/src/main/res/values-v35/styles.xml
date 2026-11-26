@@ -1,0 +1,5 @@
+<resources>
+    <!-- Let Android enforce edge-to-edge and choose the three-button navigation scrim. -->
+    <style name="AppTheme" parent="SupplyEdAppWindow" />
+    <style name="Theme.FullScreenDialog" parent="SupplyEdFullScreenDialogWindow" />
+</resources>

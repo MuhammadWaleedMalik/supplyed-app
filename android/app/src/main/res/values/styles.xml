@@ -8,13 +8,31 @@
         <item name="android:forceDarkAllowed">false</item>
     </style>
 
-    <!-- Base application theme. -->
-    <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
-        <!-- Customize your theme here. -->
+    <style name="SupplyEdAppWindow" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="android:editTextBackground">@drawable/rn_edit_text_material</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowActionBar">false</item>
         <item name="android:forceDarkAllowed">false</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">@integer/edge_to_edge_cutout_mode</item>
+    </style>
+
+    <style name="AppTheme" parent="SupplyEdAppWindow">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/edge_to_edge_navigation_bar</item>
+    </style>
+
+    <!-- Keep React Native's original dialog theme and add the display cutout mode. -->
+    <style name="SupplyEdFullScreenDialogWindow" parent="Theme">
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">@integer/edge_to_edge_cutout_mode</item>
+    </style>
+
+    <style name="Theme.FullScreenDialog" parent="SupplyEdFullScreenDialogWindow">
+        <item name="android:navigationBarColor">@color/edge_to_edge_navigation_bar</item>
     </style>
 
 </resources>

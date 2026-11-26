@@ -1,0 +1,4 @@
+<resources>
+    <!-- Android 9–10 only support the short-edges mode for drawing into a cutout. -->
+    <integer name="edge_to_edge_cutout_mode">1</integer>
+</resources>

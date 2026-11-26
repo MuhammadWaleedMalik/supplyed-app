@@ -8,7 +8,10 @@ def windowPatchReactNativeVersion = new groovy.json.JsonSlurper().parse(
     rootProject.file("../node_modules/react-native/package.json")
 ).version
 if (windowPatchReactNativeVersion != "0.87.1") {
-    throw new GradleException("Review/remove the WindowUtil API 35 patch when updating React Native from 0.87.1.")
+    throw new GradleException("Review the WindowUtil edge-to-edge patch when updating React Native from 0.87.1.")
+}
+if (providers.gradleProperty("edgeToEdgeEnabled").orNull != "true") {
+    throw new GradleException("The WindowUtil patch requires edgeToEdgeEnabled=true.")
 }
 androidComponents {
     onVariants(selector().all()) { variant ->
@@ -126,7 +129,7 @@ android {
         applicationId "com.supplyed"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode providers.gradleProperty("releaseVersionCode").getOrElse("5").toInteger()
+        versionCode providers.gradleProperty("releaseVersionCode").getOrElse("7").toInteger()
         versionName providers.gradleProperty("releaseVersionName").getOrElse("1.0")
         if (System.getProperty("os.name").startsWith("Windows")) {
             externalNativeBuild {

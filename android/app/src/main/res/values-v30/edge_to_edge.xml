@@ -1,0 +1,4 @@
+<resources>
+    <!-- LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS -->
+    <integer name="edge_to_edge_cutout_mode">3</integer>
+</resources>
